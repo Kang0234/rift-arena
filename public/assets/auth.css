@@ -1,0 +1,65 @@
+/* ===== 裂界竞技场 · 账号系统 UI ===== */
+#authGate{
+  position:fixed;inset:0;z-index:900;display:none;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 30%,rgba(0,229,255,.10),transparent 55%),rgba(3,5,9,.94);
+  font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  backdrop-filter:blur(6px);
+}
+#authGate.on{display:flex}
+.agCard{
+  position:relative;width:min(420px,92vw);padding:30px 34px 24px;
+  background:linear-gradient(160deg,#0b1420,#070c14 60%);
+  border:1px solid #1d3347;box-shadow:0 0 60px rgba(0,229,255,.10),0 24px 60px rgba(0,0,0,.7);
+  clip-path:polygon(0 14px,14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
+}
+.agCard:before{
+  content:"";position:absolute;left:0;top:0;width:3px;height:100%;
+  background:linear-gradient(180deg,#00e5ff,#ff2b4a);opacity:.85;
+}
+.agKicker{font-size:10.5px;letter-spacing:.44em;color:#00e5ff;opacity:.85;margin-bottom:8px}
+.agTitle{font-size:29px;font-weight:900;font-style:italic;color:#e8f8ff;letter-spacing:.02em;line-height:1.1;margin:0 0 4px}
+.agTitle b{color:#ffd400}
+.agSub{font-size:11.5px;color:#5f7488;letter-spacing:.12em;margin-bottom:20px}
+.agTabs{display:flex;gap:8px;margin-bottom:16px}
+.agTabs b{
+  flex:1;text-align:center;padding:9px 0;font-size:13px;font-weight:800;letter-spacing:.18em;
+  color:#6a8298;background:#0a1320;border:1px solid #16283a;cursor:pointer;transition:.15s;
+}
+.agTabs b.on{color:#04121a;background:linear-gradient(120deg,#00e5ff,#0090c8);border-color:#7ff2ff}
+.agField{margin-bottom:12px}
+.agField span{display:block;font-size:11px;letter-spacing:.2em;color:#5f7488;margin-bottom:6px}
+.agField input{
+  width:100%;box-sizing:border-box;padding:11px 13px;font-size:14px;color:#dff6ff;
+  background:#060d16;border:1px solid #1b3044;outline:none;letter-spacing:.04em;
+}
+.agField input:focus{border-color:#00e5ff;box-shadow:0 0 0 2px rgba(0,229,255,.14)}
+#agTs{margin:14px 0 6px;min-height:66px;display:flex;justify-content:center}
+.agBtn{
+  width:100%;padding:14px;margin-top:10px;border:none;cursor:pointer;
+  font-size:16px;font-weight:900;font-style:italic;letter-spacing:.24em;color:#04121a;
+  background:linear-gradient(100deg,#ffd400,#ff2b4a);transition:.15s;
+  clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);
+}
+.agBtn:hover{filter:brightness(1.08)}
+.agBtn:disabled{filter:grayscale(.7) brightness(.7);cursor:not-allowed}
+.agMsg{min-height:18px;font-size:12px;letter-spacing:.06em;margin-top:10px;text-align:center}
+.agMsg.err{color:#ff5a78}
+.agMsg.ok{color:#5fe0a0}
+.agAlt{margin-top:14px;font-size:11.5px;color:#4d6376;text-align:center;letter-spacing:.1em}
+.agAlt a{color:#00e5ff;cursor:pointer;text-decoration:none;border-bottom:1px dashed #1d4a5e}
+.agAlt a:hover{color:#7ff2ff}
+.agFoot{margin-top:12px;font-size:10px;color:#3b4d5e;text-align:center;letter-spacing:.08em;line-height:1.7}
+
+/* 右上角账号条 */
+#agChip{
+  position:fixed;top:10px;right:12px;z-index:800;display:none;align-items:center;gap:10px;
+  padding:6px 12px;background:rgba(6,12,20,.86);border:1px solid #1b3044;
+  font-family:"HarmonyOS Sans SC","PingFang SC",system-ui,sans-serif;font-size:11.5px;color:#9fc0d4;
+  letter-spacing:.1em;clip-path:polygon(0 0,100% 0,100% 100%,8px 100%);
+}
+#agChip.on{display:flex}
+#agChip b{color:#00e5ff;font-style:italic;font-weight:900;letter-spacing:.06em}
+#agChip i{color:#ffd400;font-style:normal}
+#agChip a{color:#ff5a78;cursor:pointer;text-decoration:none}
+
+#agChip.hidden{display:none}

@@ -1,0 +1,8 @@
+name = "rift-arena"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rift-arena-db"
+database_id = "73236ac4-0871-44d6-8c8e-ca1cedba4553"
