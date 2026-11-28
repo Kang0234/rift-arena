@@ -153,7 +153,7 @@
   setInterval(function () {
     if (!window.App) return;
     var hide = App.screen === 'fight' || App.screen === 'pause';
-    chip.classList.toggle('hidden', hide);
+    chip.style.display = hide ? 'none' : '';
   }, 400);
 
   /* ---------- 进入游戏 ---------- */
