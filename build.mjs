@@ -14,6 +14,10 @@ if (!page.includes('</head>') || !page.includes('</body>')) {
   throw new Error('index.html 结构异常');
 }
 page = page.replace('</head>', () => '<style>\n' + css + '\n</style>\n</head>');
+if (!page.includes('challenges.cloudflare.com/turnstile')) {
+  page = page.replace('</head>', () =>
+    '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>\n</head>');
+}
 page = page.replace('</body>', () => '<script>\n' + js + '\n</script>\n</body>');
 
 const worker = read('src/worker.js').replace('__PAGE_HTML__', () => JSON.stringify(page));
