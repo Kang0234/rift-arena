@@ -10,18 +10,11 @@ let page = read('public/index.html');
 const css = read('public/assets/auth.css');
 const js = read('public/assets/auth.js');
 
-page = page.replace(
-  '<link rel="stylesheet" href="/assets/auth.css">',
-  () => '<style>\n' + css + '\n</style>'
-);
-page = page.replace(
-  '<script src="/assets/auth.js"></script>',
-  () => '<script>\n' + js + '\n</script>'
-);
-
-if (page.includes('/assets/auth.css') || page.includes('/assets/auth.js')) {
-  throw new Error('资源内联失败：index.html 中仍有外链');
+if (!page.includes('</head>') || !page.includes('</body>')) {
+  throw new Error('index.html 结构异常');
 }
+page = page.replace('</head>', () => '<style>\n' + css + '\n</style>\n</head>');
+page = page.replace('</body>', () => '<script>\n' + js + '\n</script>\n</body>');
 
 const worker = read('src/worker.js').replace('__PAGE_HTML__', () => JSON.stringify(page));
 

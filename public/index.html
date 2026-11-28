@@ -149,8 +149,6 @@ canvas{display:block;width:1280px;height:720px;background:#000;image-rendering:a
 #rotTip b{color:#00e5ff;font-size:22px;display:block;margin-bottom:8px;}
 @media (orientation:portrait) and (max-width:900px){#rotTip{display:flex;}}
 </style>
-<link rel="stylesheet" href="/assets/auth.css">
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
 <div id="app">
@@ -175,8 +173,9 @@ canvas{display:block;width:1280px;height:720px;background:#000;image-rendering:a
         <button class="btn hl" data-act="start"><span class="bg"></span><span class="tx">开始对战　START</span></button>
         <button class="btn" data-act="versus"><span class="bg"></span><span class="tx">双人对战　VERSUS</span></button>
         <button class="btn" data-act="help"><span class="bg"></span><span class="tx">操作说明　CONTROL</span></button>
+        <button class="btn" data-act="mute"><span class="bg"></span><span class="tx" id="muteLabel">音效　SOUND ON</span></button>
       </div>
-      <div class="tip">键盘 <b>WASD / 方向键</b> 移动 · <b>J K L U</b> 攻击 · 手机横屏可触屏操作</div>
+      <div class="tip">键盘 <b>WASD / 方向键</b> 移动（按后同时防御）· <b>J K L U</b> 攻击 · 手机横屏可触屏操作</div>
     </div>
 
     <!-- ===== 选人 ===== -->
@@ -395,20 +394,31 @@ const Input2 = makeInput({
   Numpad1: 'L', Numpad2: 'H', Numpad3: 'S', Numpad4: 'U'
 });
 
+const ARROW_ALIAS = {
+  ArrowLeft: 'KeyA', ArrowRight: 'KeyD', ArrowUp: 'KeyW', ArrowDown: 'KeyS'
+};
+/* 单人模式把方向键并给 P1，双人模式方向键仍归 P2 */
+function aliasKey(code) {
+  if (typeof G !== 'undefined' && G && G.mode === 'versus') return code;
+  return ARROW_ALIAS[code] || code;
+}
+
 const InputSys = {
   devices: [Input, Input2],
   init() {
     addEventListener('keydown', e => {
       if (e.repeat) return;
+      const code = aliasKey(e.code);
       let used = false;
-      for (const d of this.devices) if (d.onKey(e.code, true)) used = true;
+      for (const d of this.devices) if (d.onKey(code, true)) used = true;
       if (used) { e.preventDefault(); Audio.unlock(); }
       if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); App.togglePause(); }
       if (e.code === 'KeyM') { Audio.toggleMute(); }
     });
     addEventListener('keyup', e => {
+      const code = aliasKey(e.code);
       let used = false;
-      for (const d of this.devices) if (d.onKey(e.code, false)) used = true;
+      for (const d of this.devices) if (d.onKey(code, false)) used = true;
       if (used) e.preventDefault();
     });
     addEventListener('blur', () => {
@@ -487,7 +497,7 @@ const Audio = {
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.5;
+    this.master.gain.value = this.muted ? 0 : 0.55;
     this.master.connect(this.ctx.destination);
     this.ready = true;
     this._nextTime = this.ctx.currentTime + 0.15;
@@ -495,8 +505,9 @@ const Audio = {
   },
   toggleMute() {
     this.muted = !this.muted;
-    if (this.master) this.master.gain.value = this.muted ? 0 : 0.5;
+    if (this.master) this.master.gain.value = this.muted ? 0 : 0.55;
     toast(this.muted ? '音效 OFF' : '音效 ON');
+    if (typeof App !== 'undefined' && App.syncMuteLabel) App.syncMuteLabel();
   },
   _env(node, t, a, d, peak) {
     const g = node.gain;
@@ -561,6 +572,49 @@ const Audio = {
     g.gain.value = 0; o.connect(g); g.connect(this.master);
     this._env(g, t, 0.008, dur, vol || 0.16);
     o.start(t); o.stop(t + dur + 0.05);
+  },
+  /* 起跳 */
+  jump() {
+    if (!this.ready || this.muted) return;
+    const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(210, t);
+    o.frequency.exponentialRampToValueAtTime(600, t + 0.1);
+    o.connect(g); g.connect(this.master);
+    this._env(g, t, 0.004, 0.11, 0.15); o.start(t); o.stop(t + 0.14);
+    const n = this.noise(0.07), f = c.createBiquadFilter(), g2 = c.createGain();
+    f.type = 'highpass'; f.frequency.value = 1700;
+    n.connect(f); f.connect(g2); g2.connect(this.master);
+    this._env(g2, t, 0.003, 0.06, 0.1); n.start(t);
+  },
+  /* 落地 */
+  land() {
+    if (!this.ready || this.muted) return;
+    const c = this.ctx, t = c.currentTime;
+    const n = this.noise(0.14), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(1100, t);
+    f.frequency.exponentialRampToValueAtTime(180, t + 0.12);
+    n.connect(f); f.connect(g); g.connect(this.master);
+    this._env(g, t, 0.003, 0.13, 0.3); n.start(t);
+    const o = c.createOscillator(), g2 = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(130, t);
+    o.frequency.exponentialRampToValueAtTime(52, t + 0.12);
+    g2.gain.value = 0.17; o.connect(g2); g2.connect(this.master);
+    o.start(t); o.stop(t + 0.15);
+  },
+  /* 脚步声 */
+  step(loud) {
+    if (!this.ready || this.muted) return;
+    const c = this.ctx, t = c.currentTime;
+    const n = this.noise(0.05), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass';
+    f.frequency.value = 480 + Math.random() * 220;
+    f.Q.value = 1.3;
+    n.connect(f); f.connect(g); g.connect(this.master);
+    this._env(g, t, 0.002, 0.045, loud ? 0.075 : 0.05); n.start(t);
   },
   ui() { this.tone(1100, 0.05, 'square', 0.05); },
   confirm() { this.tone(660, 0.07, 'square', 0.09); setTimeout(() => this.tone(1320, 0.1, 'square', 0.09), 55); },
@@ -1228,13 +1282,20 @@ class Fighter {
     /* 攻击输入 */
     if (this.tryAttackInput(c, foe)) return;
 
-    /* 防御 */
+    /* 防御（按后 = 边后退边防御） */
     this.guarding = false;
     if (moveDir === back && !this.airborne) {
       this.guarding = true;
       this.crouching = c.down ? true : false;
-      this.state = this.crouching ? 'crouch' : 'idle';
-      this.vx = approach(this.vx, 0, 1.4);
+      if (this.crouching) {
+        this.state = 'crouch';
+        this.vx = approach(this.vx, 0, 1.6);
+      } else {
+        this.state = 'walk';
+        this.vx = approach(this.vx, back * this.walkB * 0.82, 1.4);
+        this.stepT = (this.stepT || 0) - 1;
+        if (this.stepT <= 0) { this.stepT = 15; Audio.step(false); }
+      }
       return;
     }
     this.crouching = false;
@@ -1267,6 +1328,13 @@ class Fighter {
       const dir = moveDir;
       const spd = dir === this.face ? this.walkF : this.walkB;
       this.vx = approach(this.vx, dir * spd, 1.6);
+      /* 脚步声 */
+      this.stepT = (this.stepT || 0) - 1;
+      if (this.stepT <= 0) {
+        this.stepT = 13;
+        Audio.step(Math.abs(this.vx) > 4);
+        FX.dust(this.x - dir * 8, 4, 0.12);
+      }
       if (this.tapT === 0) { this.tapT = 14; this.tapDir = dir; }
     } else {
       this.state = 'idle';
@@ -1307,7 +1375,7 @@ class Fighter {
       this.airJumps = 1;
       this.airDashes = 1;
       FX.dust(this.x, this.y, 0.6);
-      Audio.whiff();
+      Audio.jump();
     }
   }
 
@@ -1507,6 +1575,7 @@ class Fighter {
     }
     if (this.state === 'air') { this.state = 'idle'; this.stateT = 0; }
     FX.dust(this.x, 0, 0.7);
+    Audio.land();
   }
 
   knockdownNow() {
@@ -4936,6 +5005,11 @@ const App = {
     }
   },
 
+  syncMuteLabel() {
+    const el = document.getElementById('muteLabel');
+    if (el) el.textContent = Audio.muted ? '音效　SOUND OFF' : '音效　SOUND ON';
+  },
+
   show(name) {
     document.querySelectorAll('.screen').forEach(el => el.classList.remove('on'));
     if (name && name !== 'none') {
@@ -4977,6 +5051,7 @@ const App = {
       case 'start': this.mode = 'cpu'; this.openSelect(); break;
       case 'versus': this.mode = 'versus'; this.openSelect(); break;
       case 'help': this._prevScreen = this.screen; this.show('help'); break;
+      case 'mute': Audio.toggleMute(); break;
       case 'closeHelp': this.show(this._prevScreen || 'title'); break;
       case 'resume': this.togglePause(); break;
       case 'restart': this.paused = false; this.show('none'); this.beginFight(); break;
@@ -5202,6 +5277,5 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
 
 /* ---- js/80_app.js end ---- */
 </script>
-<script src="/assets/auth.js"></script>
 </body>
 </html>
